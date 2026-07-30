@@ -1,100 +1,92 @@
 # Amazon ElastiCache
 
 ## O que é?
-Serviço gerenciado de **cache in-memory** compatível com Redis e Memcached.
+
+ElastiCache fornece caches in-memory gerenciados — Redis e Memcached. Reduz latência de acesso a dados armazenados em banco, sessões e páginas frequentemente acessadas.
 
 ## Redis vs Memcached
 
 | Característica | Redis | Memcached |
 |---|---|---|
-| **Estruturas** | Strings, hashes, lists, sets, sorted sets | Apenas strings |
-| **Persistência** | Sim (RDB/AOF) | Não |
-| **Replicação** | Multi-AZ com failover | Apenas sharding |
+| **Estruturas** | Strings, hashes, lists, sets, sorted sets, streams | Apenas strings |
+| **Persistência** | RDB (snapshot) + AOF (log) | Nenhuma |
+| **Replicação** | Multi-AZ com failover automático | Apenas sharding |
+| **Cluster** | Até 500 nós (sharding) | Até 20 nós |
 | **Pub/Sub** | Sim | Não |
 | **Lua scripting** | Sim | Não |
-| **Backup** | Snapshots para S3 | Não |
-| **Cluster mode** | Sim (até 500 nós) | Sim (auto discovery) |
+| **Backup** | Snapshot para S3 | Não |
+| **TTL** | Sim (segundos, milissegundos) | Sim |
+| **Criptografia** | Em repouso e trânsito | Trânsito |
+| **Caso de uso** | 95% dos casos | Cache simples, key-value |
 
-## Redis Cluster (Produção)
+Se você não sabe qual escolher, escolha Redis.
+
+## Redis Modos
+
+### Single-Node (dev)
 
 ```hcl
-resource "aws_elasticache_replication_group" "redis" {
+resource "aws_elasticache_cluster" "dev" {
+  cluster_id           = "cache-dev"
+  engine               = "redis"
+  engine_version       = "7.1"
+  node_type            = "cache.t3.micro"
+  num_cache_nodes      = 1
+  parameter_group_name = "default.redis7"
+  port                 = 6379
+  subnet_group_name    = aws_elasticache_subnet_group.main.name
+  security_group_ids   = [aws_security_group.redis.id]
+
+  tags = { Name = "Redis-Dev" }
+}
+```
+
+### Cluster + Replicação (produção)
+
+```hcl
+resource "aws_elasticache_replication_group" "prod" {
   replication_group_id = "redis-prod"
-  description         = "Redis cluster para sessões e cache"
+  description         = "Redis cluster em produção"
   engine              = "redis"
-  engine_version      = "7.0"
+  engine_version      = "7.1"
   node_type           = "cache.r6g.large"
   num_cache_clusters  = 3
 
-  # Alta disponibilidade
-  multi_az_enabled              = true
-  automatic_failover_enabled    = true
+  # HA
+  multi_az_enabled           = true
+  automatic_failover_enabled = true
 
-  # Security
-  port                = 6379
+  # Segurança
+  port                        = 6379
   transit_encryption_enabled  = true
   at_rest_encryption_enabled  = true
-
-  subnet_group_name  = aws_elasticache_subnet_group.main.name
-  security_group_ids = [aws_security_group.redis.id]
+  auth_token                  = var.redis_auth_token
 
   # Backup
   snapshot_retention_limit = 7
   snapshot_window          = "03:00-04:00"
   maintenance_window       = "mon:04:00-mon:05:00"
 
-  # Cluster mode (data sharding)
+  # Sharding (cluster mode)
   cluster_mode {
-    num_node_groups         = 3
-    replicas_per_node_group = 1
+    num_node_groups         = 3      # 3 shards
+    replicas_per_node_group = 2      # 2 réplicas cada = 9 nós total
   }
 
-  tags = { Name = "Redis-Cluster" }
+  subnet_group_name  = aws_elasticache_subnet_group.main.name
+  security_group_ids = [aws_security_group.redis.id]
+
+  tags = { Name = "Redis-Cluster-Prod" }
 }
 
 resource "aws_elasticache_subnet_group" "main" {
   name       = "redis-subnet-group"
   subnet_ids = var.private_subnet_ids
 }
-```
 
-## Redis Cache Simples (Dev)
-
-```hcl
-resource "aws_elasticache_cluster" "cache" {
-  cluster_id           = "cache-dev"
-  engine               = "redis"
-  engine_version       = "7.0"
-  node_type            = "cache.t3.micro"
-  num_cache_nodes      = 1
-  parameter_group_name = "default.redis7"
-  port                 = 6379
-
-  subnet_group_name  = aws_elasticache_subnet_group.main.name
-  security_group_ids = [aws_security_group.redis.id]
-}
-```
-
-## Memcached
-
-```hcl
-resource "aws_elasticache_cluster" "memcached" {
-  cluster_id           = "memcached-cluster"
-  engine               = "memcached"
-  engine_version       = "1.6"
-  node_type            = "cache.t3.medium"
-  num_cache_nodes      = 2
-  az_mode              = "cross-az"
-  port                 = 11211
-}
-```
-
-## Security Group
-
-```hcl
 resource "aws_security_group" "redis" {
   name        = "redis-sg"
-  description = "Redis access"
+  description = "Redis access from app"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -102,28 +94,8 @@ resource "aws_security_group" "redis" {
     to_port         = 6379
     protocol        = "tcp"
     security_groups = [aws_security_group.app.id]
+    description     = "Redis from application"
   }
-}
-```
-
-## Monitoramento
-
-```hcl
-resource "aws_cloudwatch_metric_alarm" "redis_cpu" {
-  alarm_name          = "redis-cpu"
-  comparison_operator = "GreaterThanThreshold"
-  evaluation_periods  = 3
-  metric_name         = "EngineCPUUtilization"
-  namespace           = "AWS/ElastiCache"
-  period              = 300
-  statistic           = "Average"
-  threshold           = 80
-
-  dimensions = {
-    CacheClusterId = aws_elasticache_cluster.cache.cluster_id
-  }
-
-  alarm_actions = [aws_sns_topic.alerts.arn]
 }
 ```
 
@@ -135,43 +107,88 @@ resource "aws_elasticache_parameter_group" "redis7" {
   family = "redis7"
 
   parameter {
+    name  = "maxmemory-policy"
+    value = "allkeys-lru"  # ou allkeys-lfu, volatile-ttl
+  }
+
+  parameter {
     name  = "timeout"
     value = "300"
   }
 
   parameter {
-    name  = "maxmemory-policy"
-    value = "allkeys-lru"
+    name  = "activerehashing"
+    value = "yes"
   }
+}
+```
+
+**maxmemory-policy:**
+
+| Policy | Comportamento |
+|---|---|
+| `noeviction` | Retorna erro se memória acabar (padrão) |
+| `allkeys-lru` | Remove as chaves menos usadas recentemente (recomendado para cache) |
+| `volatile-lru` | Remove chaves com TTL menos usadas |
+| `allkeys-lfu` | Remove as chaves menos frequentemente usadas |
+| `volatile-ttl` | Remove chaves com TTL mais próximo do fim |
+
+## Monitoramento
+
+```hcl
+resource "aws_cloudwatch_metric_alarm" "redis_memory" {
+  alarm_name          = "redis-memoria"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 2
+  metric_name         = "DatabaseMemoryUsagePercentage"
+  namespace           = "AWS/ElastiCache"
+  period              = 300
+  statistic           = "Average"
+  threshold           = 80
+
+  dimensions = {
+    CacheClusterId = aws_elasticache_cluster.dev.cluster_id
+  }
+
+  alarm_actions = [aws_sns_topic.alerts.arn]
 }
 ```
 
 ## Preços
 
-| Node Type | vCPU | Memória | Preço/hora |
-|---|---|---|---|
-| cache.t3.micro | 2 | 0.5 GB | $0.017 |
-| cache.t3.medium | 2 | 3 GB | $0.069 |
-| cache.r6g.large | 2 | 13 GB | $0.169 |
-| cache.r6g.xlarge | 4 | 26 GB | $0.338 |
+| Node Type | vCPU | RAM | Custo/hora | Custo/mês |
+|---|---|---|---|---|
+| cache.t3.micro | 2 | 0.5 GB | $0.017 | $12.41 |
+| cache.t3.small | 2 | 1 GB | $0.034 | $24.82 |
+| cache.t3.medium | 2 | 3 GB | $0.069 | $50.37 |
+| cache.r6g.large | 2 | 13 GB | $0.169 | $123.37 |
+| cache.r6g.xlarge | 4 | 26 GB | $0.338 | $246.74 |
+| cache.r6g.2xlarge | 8 | 52 GB | $0.676 | $493.48 |
 
-## Casos de Uso por Estrutura Redis
+**Cluster de 9 nós (r6g.large, 3 shards × 3 réplicas):** ~$1.110/mês
 
-| Estrutura | Uso |
-|---|---|
-| **String** | Cache simples, sessões, rate limiting |
-| **Hash** | Objetos (perfil de usuário, carrinho) |
-| **List** | Filas, histórico recente |
-| **Set** | Tags, likes, relacionamentos |
-| **Sorted Set** | Leaderboards, rankings |
-| **Pub/Sub** | Notificações em tempo real |
+## Backup e Restore
+
+```bash
+# Criar snapshot manual
+aws elasticache create-snapshot \
+  --replication-group-id redis-prod \
+  --snapshot-name backup-2024-01-01
+
+# Restaurar a partir de snapshot
+aws elasticache create-cluster \
+  --cluster-id restored-cluster \
+  --snapshot-name backup-2024-01-01 \
+  --node-type cache.r6g.large
+```
 
 ## Boas Práticas
 
-- **Redis** para 95% dos casos (Memcached apenas para cache muito simples)
-- **Cluster mode** para dados > 50 GB ou throughput > 100k ops/s
-- **Multi-AZ** obrigatório em produção (failover automático)
-- **Criptografia** habilitada em trânsito e repouso
-- **Backup automático** para Redis (snapshot diário)
-- **Monitoramento** de `CacheHits` vs `CacheMisses` (hit ratio > 90%)
-- **Evite** `FLUSHALL` em produção (use TTL para expiração natural)
+1. **Redis** em vez de Memcached (a menos que você só precise de cache key-value)
+2. **Cluster mode** para > 50 GB ou > 100k ops/s
+3. **Multi-AZ** obrigatório em produção
+4. **Criptografia** habilitada (em trânsito e repouso)
+5. **Auth token** para proteger acesso não autorizado
+6. **maxmemory-policy = allkeys-lru** para cache (não use noeviction)
+7. **Monitorar** DatabaseMemoryUsagePercentage (alarme em 80%)
+8. **Backup automático** com retenção de 7 dias

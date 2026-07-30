@@ -1,24 +1,72 @@
 # Amazon RDS (Relational Database Service)
 
 ## O que é?
-Serviço gerenciado de **banco de dados relacional**. Automatiza provisionamento, backup, patch, replicação e failover.
 
-## Motores Suportados
+RDS é um serviço de banco de dados relacional gerenciado. Você não instala, não faz patch, não faz backup manual, não configura replicação — o RDS faz tudo. Você só define a engine, o tamanho e as conexões.
 
-| Engine | Caso de Uso | Limitação |
-|---|---|---|
-| **MySQL** | Aplicações web, WordPress, e-commerce | Até 16 TB |
-| **PostgreSQL** | Aplicações empresariais, GIS, analytics | Até 16 TB |
-| **MariaDB** | Migração de MySQL, aplicações leves | Até 16 TB |
-| **Oracle** | Sistemas legados, ERP | Até 16 TB |
-| **SQL Server** | Aplicações .NET, Windows | Até 16 TB |
-| **Aurora MySQL** | Alta performance, serverless | Até 128 TB |
-| **Aurora PostgreSQL** | Alta performance, compatibilidade PG | Até 128 TB |
+## Motores Suportados (Comparação)
 
-## Configuração Completa para Produção
+| Engine | Transações | Replicação | Licenciamento | Preço |
+|---|---|---|---|---|
+| **PostgreSQL** | ACID completo | Streaming, Logical | BSD (grátis) | $$ |
+| **MySQL** | ACID (InnoDB) | Binlog, GTID | GPL (grátis) | $$ |
+| **MariaDB** | ACID completo | Binlog | GPL (grátis) | $ |
+| **Oracle** | ACID completo | Data Guard | Pago por núcleo | $$$$$ |
+| **SQL Server** | ACID completo | Always On | Pago por núcleo | $$$$ |
+| **Aurora** | ACID otimizado | 6-way, 15 replicas | Grátis (Aurora) | $$$ (mas mais rápido) |
+
+## Deployment Options
+
+### Single-AZ (dev/teste)
 
 ```hcl
-resource "aws_db_instance" "producao" {
+resource "aws_db_instance" "dev" {
+  multi_az = false
+}
+```
+
+- **RTO:** Horas (restore manual de snapshot)
+- **RPO:** 5 minutos (backup automático a cada 5 min)
+- **Disponibilidade:** 99,5%
+- **Custo:** Base (menor)
+
+### Multi-AZ (produção)
+
+```hcl
+resource "aws_db_instance" "prod" {
+  multi_az = true
+}
+```
+
+- **RTO:** ~60s (failover automático)
+- **RPO:** Quase zero (síncrono entre AZs)
+- **Disponibilidade:** 99,95%
+- **Custo:** 2x (primária + standby)
+
+**Como funciona:** AWS mantém uma réplica síncrona em outra AZ. O sync é feito via rede dedicada entre AZs (latência < 2ms). Se a primária falhar, o DNS é atualizado automaticamente para apontar para a standby.
+
+### Read Replicas (leitura)
+
+```hcl
+resource "aws_db_instance" "replica" {
+  identifier = "app-read-replica"
+  replicate_source_db = aws_db_instance.primary.identifier
+  instance_class = "db.r6g.large"
+  multi_az = false
+  skip_final_snapshot = true
+}
+```
+
+- Até 5 réplicas (MySQL) ou 15 (PostgreSQL)
+- Replicação assíncrona (lag de ~100ms-1s)
+- Cada réplica pode ter seu próprio Multi-AZ
+- Réplicas podem ser promovidas a primárias
+
+## Configuração Detalhada
+
+```hcl
+resource "aws_db_instance" "postgres" {
+  identifier     = "app-producao"
   engine         = "postgres"
   engine_version = "16.3"
   instance_class = "db.r6g.large"
@@ -30,15 +78,16 @@ resource "aws_db_instance" "producao" {
   port     = 5432
 
   # Storage
-  allocated_storage     = 100
-  max_allocated_storage = 500
+  allocated_storage     = 200
+  max_allocated_storage = 500  # storage autoscaling
   storage_type          = "gp3"
+  iops                  = 3000
   storage_encrypted     = true
   kms_key_id            = aws_kms_key.rds.arn
 
   # Network
-  vpc_security_group_ids = [aws_security_group.rds.id]
   db_subnet_group_name   = aws_db_subnet_group.main.name
+  vpc_security_group_ids = [aws_security_group.rds.id]
   publicly_accessible    = false
 
   # High Availability
@@ -48,6 +97,7 @@ resource "aws_db_instance" "producao" {
   backup_retention_period = 30
   backup_window          = "03:00-04:00"
   maintenance_window     = "Mon:04:00-Mon:05:00"
+  copy_tags_to_snapshot  = true
 
   # Performance
   performance_insights_enabled           = true
@@ -61,10 +111,13 @@ resource "aws_db_instance" "producao" {
   # Protection
   deletion_protection = true
   skip_final_snapshot = false
-  final_snapshot_identifier = "rds-final-${formatdate("YYYY-MM-DD-hhmm", timestamp())}"
+  final_snapshot_identifier = "rds-final-${formatdate("YYYY-MM-DD", timestamp())}"
 
-  # Parameters
+  # Parameter group
   parameter_group_name = aws_db_parameter_group.postgres16.name
+
+  # Options group (features específicas da engine)
+  option_group_name = aws_db_option_group.postgres16.name
 
   tags = {
     Name        = "RDS-Producao"
@@ -73,8 +126,9 @@ resource "aws_db_instance" "producao" {
 }
 
 resource "random_password" "db" {
-  length  = 24
-  special = false
+  length           = 24
+  special          = false
+  override_special = "_"
 }
 
 resource "aws_db_parameter_group" "postgres16" {
@@ -90,6 +144,11 @@ resource "aws_db_parameter_group" "postgres16" {
     value = "{DBInstanceClassMemory*3/4}"
     apply_method = "pending-reboot"
   }
+
+  parameter {
+    name  = "log_min_duration_statement"
+    value = "1000"  # loga queries lentas (> 1s)
+  }
 }
 
 resource "aws_db_subnet_group" "main" {
@@ -98,64 +157,55 @@ resource "aws_db_subnet_group" "main" {
 }
 ```
 
-## Read Replicas
+## Storage Autoscaling
 
 ```hcl
-resource "aws_db_instance" "primary" {
-  engine         = "postgres"
-  instance_class = "db.r6g.large"
-  db_name        = "appdb"
-  username       = "admin"
-  password       = var.db_password
-  allocated_storage = 100
-  skip_final_snapshot = true
-}
-
-# Read Replica
-resource "aws_db_instance" "replica" {
-  engine         = "postgres"
-  instance_class = "db.r6g.large"
-  identifier     = "appdb-read-replica"
-  replicate_source_db = aws_db_instance.primary.identifier
-  skip_final_snapshot = true
+resource "aws_db_instance" "postgres" {
+  allocated_storage     = 100
+  max_allocated_storage = 1000
 }
 ```
 
-## Segurança
+Se o storage atingir 90% de uso, o RDS aumenta automaticamente em incrementos de 10% (ou 5 GB, o que for maior) até o `max_allocated_storage`.
+
+**Sem downtime** — o aumento acontece com a instância rodando.
+
+## Performance Insights
+
+Métrica de performance que mostra o que está consumindo o banco:
+
+```sql
+-- Identificar queries lentas via Performance Insights
+-- No console: Performance Insights > Top SQL
+
+-- Ou via CloudWatch Logs (se habilitado)
+SELECT * FROM pg_stat_activity
+WHERE state = 'active'
+AND now() - query_start > interval '5 minutes';
+```
+
+## RDS Proxy (Connection Pooling)
 
 ```hcl
-resource "aws_security_group" "rds" {
-  name        = "rds-sg"
-  description = "RDS PostgreSQL access"
-  vpc_id      = aws_vpc.main.id
+resource "aws_db_proxy" "proxy" {
+  name                   = "rds-proxy-app"
+  debug_logging          = false
+  engine_family          = "POSTGRESQL"
+  idle_client_timeout    = 1800
+  require_tls            = true
+  role_arn               = aws_iam_role.rds_proxy.arn
+  vpc_subnet_ids         = var.private_subnet_ids
+  vpc_security_group_ids = [aws_security_group.rds_proxy.id]
 
-  ingress {
-    from_port       = 5432
-    to_port         = 5432
-    protocol        = "tcp"
-    security_groups = [aws_security_group.app.id]
-    description     = "App access"
+  auth {
+    auth_scheme = "SECRETS"
+    secret_arn  = aws_secretsmanager_secret.db.arn
+    iam_auth    = "DISABLED"
   }
 }
 ```
 
-## Backup e Restore
-
-```hcl
-# Backup automático já configurado no recurso main
-# Para backup manual
-resource "aws_db_snapshot" "manual" {
-  db_instance_identifier = aws_db_instance.producao.identifier
-  db_snapshot_identifier = "backup-pre-deploy-${formatdate("YYYY-MM-DD", timestamp())}"
-}
-
-# Restore a partir de snapshot
-resource "aws_db_instance" "restored" {
-  snapshot_identifier = aws_db_snapshot.manual.id
-  instance_class      = "db.r6g.large"
-  skip_final_snapshot = true
-}
-```
+**Resolve:** o problema de "too many connections" quando Lambda/ECS abrem muitas conexões simultâneas. O proxy mantém um pool persistente de conexões e multiplexa as requisições.
 
 ## Monitoramento
 
@@ -171,7 +221,7 @@ resource "aws_cloudwatch_metric_alarm" "rds_cpu" {
   threshold           = 80
   alarm_actions       = [aws_sns_topic.alerts.arn]
   dimensions = {
-    DBInstanceIdentifier = aws_db_instance.producao.identifier
+    DBInstanceIdentifier = aws_db_instance.postgres.identifier
   }
 }
 
@@ -185,16 +235,47 @@ resource "aws_cloudwatch_metric_alarm" "rds_connections" {
   statistic           = "Average"
   threshold           = 150
   alarm_actions       = [aws_sns_topic.alerts.arn]
+  dimensions = {
+    DBInstanceIdentifier = aws_db_instance.postgres.identifier
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "rds_storage" {
+  alarm_name          = "rds-storage"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 3
+  metric_name         = "FreeStorageSpace"
+  namespace           = "AWS/RDS"
+  period              = 300
+  statistic           = "Average"
+  threshold           = 10 * 1024 * 1024 * 1024  # 10 GB
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  dimensions = {
+    DBInstanceIdentifier = aws_db_instance.postgres.identifier
+  }
 }
 ```
 
+## Custos (Exemplo Produção)
+
+| Componente | Configuração | Custo/mês |
+|---|---|---|
+| db.r6g.large (PostgreSQL) | 2 vCPU, 16 GB RAM | ~$280 |
+| Multi-AZ | 2× instância | ~$280 |
+| 200 GB gp3 | Storage | ~$16 |
+| Backup (30 dias) | Incluso | $0 |
+| Performance Insights | 7 dias | $0 |
+| **Total** | | **~$576/mês** |
+
 ## Boas Práticas
 
-- **Multi-AZ** para failover automático (obrigatório em produção)
-- **Read Replicas** para descarregar leituras (até 15 réplicas)
-- **Performance Insights** para identificar queries lentas
-- **Backup retention** de 30 dias mínimo
-- **Deletion protection** para evitar exclusão acidental
-- **Parameter groups** customizados para tuning
-- **Storage autoscaling** (`max_allocated_storage`) para crescimento inesperado
-- **Senha via Secrets Manager** ou `random_password` (nunca hardcoded)
+1. **Multi-AZ** obrigatório em produção (RTO < 60s)
+2. **Deletion protection** ativado (evita exclusão acidental)
+3. **Backup retention** de 30 dias mínimo
+4. **Storage autoscaling** ativado (`max_allocated_storage`)
+5. **Performance Insights** habilitado (7 dias é grátis)
+6. **Parameter group** customizado (max_connections, shared_buffers)
+7. **RDS Proxy** para aplicações com muitas conexões curtas (Lambda, ECS)
+8. **Senha via Secrets Manager** + rotação automática
+9. **Não use RDS para cache** — para isso existe ElastiCache
+10. **Manutenção** em horário de baixo tráfego (madrugada)
