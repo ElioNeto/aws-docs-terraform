@@ -1,88 +1,147 @@
 # Amazon DynamoDB
 
 ## O que é?
-Banco de dados **NoSQL** de chave-valor e documento, com latência de milissegundos em qualquer escala. Totalmente gerenciado e serverless.
+Banco de dados **NoSQL** de chave-valor e documento, com latência de milissegundos em qualquer escala. Totalmente gerenciado, serverless e replicaçao multi-região.
 
-## Características
-- **Performance:** Latência consistente de milissegundos (single-digit ms)
-- **Auto Scaling:** Ajusta capacidade automaticamente
-- **DAX:** Cache in-memory para latência microssegundos
-- **Streams:** Mudanças em tempo real para processamento
-- **Backup:** On-demand e Point-in-Time Recovery (PITR)
-- **Global Tables:** Replicação multi-região ativo-ativo
+## Modelo de Dados
 
-## Casos de Uso
-- Aplicações serverless
-- Catálogos de produtos
-- Sessões de usuário
-- Jogos online (leaderboards, estado do jogo)
-- IoT (ingestão de dados em tempo real)
-- Microservices
+| Conceito | Descrição | Exemplo |
+|---|---|---|
+| **Tabela** | Coleção de itens | `pedidos` |
+| **Item** | Conjunto de atributos | `{pedido_id, cliente, total}` |
+| **Chave de partição (PK)** | Distribui dados entre partições | `pedido_id` |
+| **Chave de ordenação (SK)** | Ordena itens dentro da partição | `data_criacao` |
+| **GSI** | Index alternativo (PK + SK diferentes) | `cliente_id` + `data` |
+| **LSI** | Index alternativo (mesma PK, SK diferente) | `pedido_id` + `status` |
 
-## Exemplo Terraform
+## Configuração Avançada
 
 ```hcl
 resource "aws_dynamodb_table" "pedidos" {
-  name           = "pedidos"
-  billing_mode   = "PAY_PER_REQUEST"
-  hash_key       = "pedido_id"
-  range_key      = "data_criacao"
+  name         = "pedidos"
+  billing_mode = "PAY_PER_REQUEST"
+
+  hash_key  = "pk"
+  range_key = "sk"
 
   attribute {
-    name = "pedido_id"
+    name = "pk"
     type = "S"
   }
 
   attribute {
-    name = "data_criacao"
+    name = "sk"
     type = "S"
   }
 
   attribute {
-    name = "cliente_id"
+    name = "gsi_pk"
     type = "S"
   }
 
   attribute {
-    name = "status"
+    name = "gsi_sk"
     type = "S"
   }
 
+  # Global Secondary Index (múltiplos padrões de acesso)
   global_secondary_index {
     name            = "ClienteIndex"
-    hash_key        = "cliente_id"
-    range_key       = "data_criacao"
+    hash_key        = "gsi_pk"
+    range_key       = "gsi_sk"
     projection_type = "ALL"
   }
 
-  local_secondary_index {
-    name            = "StatusIndex"
-    range_key       = "status"
-    projection_type = "INCLUDE"
-    non_key_attributes = ["total", "itens"]
-  }
+  # Write Sharding para evitar hot keys
+  # partition: {cliente_id}#{shard_id}
 
+  # TTL para expiração automática (sessões, cache)
   ttl {
-    attribute_name = "expira_em"
+    attribute_name = "expires_at"
     enabled        = true
   }
 
+  # Point-in-Time Recovery
   point_in_time_recovery {
     enabled = true
   }
 
+  # Criptografia
   server_side_encryption {
     enabled     = true
     kms_key_arn = aws_kms_key.dynamodb.arn
   }
 
   tags = {
-    Name = "Tabela-Pedidos"
+    Name        = "DynamoDB-Pedidos"
+    Environment = "prod"
   }
 }
+```
 
-resource "aws_dynamodb_table" "sessoes" {
-  name         = "sessoes-usuario"
+## Padrões de Acesso (Single-Table Design)
+
+```python
+import boto3
+from boto3.dynamodb.conditions import Key
+
+dynamo = boto3.resource("dynamodb")
+table = dynamo.Table("pedidos")
+
+# Buscar pedido por ID (Query pela PK)
+response = table.query(
+    KeyConditionExpression=Key("pk").eq("pedido#123")
+)
+
+# Buscar pedidos de um cliente (Query pelo GSI)
+response = table.query(
+    IndexName="ClienteIndex",
+    KeyConditionExpression=Key("gsi_pk").eq("cliente#456")
+)
+
+# Buscar pedidos em uma data específica
+response = table.query(
+    KeyConditionExpression=Key("pk").eq("pedido#123") &
+        Key("sk").between("2024-01-01", "2024-01-31")
+)
+```
+
+## DynamoDB Streams (CDC)
+
+```hcl
+resource "aws_dynamodb_table" "pedidos" {
+  stream_enabled   = true
+  stream_view_type = "NEW_AND_OLD_IMAGES"
+}
+
+# Processar mudanças com Lambda
+resource "aws_lambda_event_source_mapping" "stream" {
+  event_source_arn  = aws_dynamodb_table.pedidos.stream_arn
+  function_name     = aws_lambda_function.processar.arn
+  starting_position = "LATEST"
+  batch_size        = 100
+}
+```
+
+## DAX (In-Memory Cache)
+
+```hcl
+resource "aws_dax_cluster" "cache" {
+  cluster_name       = "dax-pedidos"
+  node_type          = "dax.r5.large"
+  replication_factor = 3
+  subnet_group_name  = aws_dax_subnet_group.main.name
+
+  tags = { Name = "DAX-Cache" }
+}
+```
+
+## Global Tables (Multi-Região)
+
+```hcl
+resource "aws_dynamodb_table" "global" {
+  provider     = aws.us-east-1
+  name         = "sessoes-globais"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "session_id"
 
@@ -90,10 +149,67 @@ resource "aws_dynamodb_table" "sessoes" {
     name = "session_id"
     type = "S"
   }
+}
 
-  ttl {
-    attribute_name = "expires_at"
-    enabled        = true
+resource "aws_dynamodb_global_table" "global" {
+  provider = aws.us-east-1
+  table_name = aws_dynamodb_table.global.id
+
+  replica {
+    region_name = "us-west-2"
+  }
+
+  replica {
+    region_name = "eu-west-1"
   }
 }
 ```
+
+## Capacity Planning
+
+| Modo | Quando usar | Custo |
+|---|---|---|
+| **PAY_PER_REQUEST** | Tráfego imprevisível, picos variáveis | Paga por operação |
+| **PROVISIONED** | Tráfego previsível, savings plans | Paga por capacidade reservada |
+| **Auto Scaling** | Meio termo: ajusta provisionado | Custo base + escalabilidade |
+
+```hcl
+resource "aws_dynamodb_table" "provisioned" {
+  billing_mode = "PROVISIONED"
+  read_capacity  = 100
+  write_capacity = 50
+}
+```
+
+## Monitoramento
+
+```hcl
+# CloudWatch Metrics intrínsecas
+resource "aws_cloudwatch_metric_alarm" "throttled" {
+  alarm_name          = "dynamodb-throttled-requests"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 2
+  metric_name         = "ThrottledRequests"
+  namespace           = "AWS/DynamoDB"
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 10
+
+  dimensions = {
+    TableName = aws_dynamodb_table.pedidos.name
+  }
+
+  alarm_actions = [aws_sns_topic.alerts.arn]
+}
+```
+
+## Boas Práticas
+
+- **Single-Table Design**: Uma tabela com GSIs vs múltiplas tabelas
+- **Write Sharding**: Adicione sufixo aleatório à PK para distribuir carga
+- **Hot Key Detection**: Monitore `ThrottledRequests` por partição
+- **TTL automático**: Expire dados temporários sem custo de WCU
+- **PITR ativado**: Restauração pontual sem custo até o restore
+- **Streams + Lambda**: Event-driven para mudanças em tempo real
+- **DAX**: Cache para workloads de leitura intensa (reduz latência para µs)
+- **Global Tables**: Dados disponíveis em múltiplas regiões para DR
