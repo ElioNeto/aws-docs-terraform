@@ -11,9 +11,8 @@ from diagrams.aws.compute import Fargate, LambdaFunction
 from diagrams.aws.storage import S3
 from diagrams.aws.database import RDS, Dynamodb
 from diagrams.aws.integration import SQS, SNS
+from diagrams.aws.security import IAM
 from diagrams.aws.management import Cloudwatch, SystemsManager
-from diagrams.aws.security import IAM, KMS
-from diagrams.aws.storage import StorageGateway
 
 OUT = Path("docs/assets/diagrams")
 OUT.mkdir(parents=True, exist_ok=True)

@@ -3,15 +3,13 @@ Gera diagrama da Proposta 3: Serverless
 """
 from pathlib import Path
 from diagrams import Diagram, Cluster
-from diagrams.aws.network import Route53, CloudFront
+from diagrams.aws.network import Route53, CloudFront, APIGateway
 from diagrams.aws.storage import S3
 from diagrams.aws.database import Aurora, Dynamodb
 from diagrams.aws.integration import SQS, SNS, Eventbridge
 from diagrams.aws.compute import LambdaFunction
-from diagrams.aws.network import APIGateway
 from diagrams.aws.management import Cloudwatch, SystemsManager
 from diagrams.aws.security import IAM
-from diagrams.aws.mobile import SNS
 
 OUT = Path("docs/assets/diagrams")
 OUT.mkdir(parents=True, exist_ok=True)
