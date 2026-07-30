@@ -1,11 +1,16 @@
-.diagram-container img {
-  width: 100%;
+article img {
+  max-width: 100%;
   height: auto;
 }
 @media (min-width: 768px) {
-  .diagram-container img {
+  article img {
     max-width: 900px;
     display: block;
-    margin: 0 auto;
+    margin: 2rem auto;
   }
+}
+.md-content__inner img {
+  border: 1px solid #313244;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
 }
