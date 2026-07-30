@@ -1,0 +1,65 @@
+digraph "Proposta 5: Híbrido (ECS + Lambda + Batch)" {
+	graph [dpi=150 fontcolor="#2D3436" fontname="Sans-Serif" fontsize=15 label="Proposta 5: Híbrido (ECS + Lambda + Batch)" nodesep=0.60 pad=0.5 rankdir=TB ranksep=0.75 splines=ortho]
+	node [fixedsize=true fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13 height=1.4 imagescale=true labelloc=b shape=box style=rounded width=1.4]
+	edge [color="#7B8894"]
+	"2584fed9319749deb30d7337f80eefa0" [label="Route 53" height=1.9 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/network/route-53.png" shape=none]
+	f66ef926dca043fe93a686c87266511d [label="ALB HTTPS" height=1.9 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/network/elb-application-load-balancer.png" shape=none]
+	a95b1076c8fd4e11bc1cc3d3fe94108f [label="API Gateway" height=1.9 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/network/api-gateway.png" shape=none]
+	subgraph "cluster_ECS Fargate - Frontends" {
+		graph [bgcolor="#E5F5FD" fontname="Sans-Serif" fontsize=12 label="ECS Fargate - Frontends" labeljust=l pencolor="#AEB6BE" rankdir=LR shape=box style=rounded]
+		ccbe778746d347eeaeffd22c3e8ceeed [label="Frontend Admin
+React
+2 tasks" height=2.7 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/compute/fargate.png" shape=none]
+		"39fcea49be914f9a8a83a468744622ba" [label="Frontend Public
+React
+3 tasks" height=2.7 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/compute/fargate.png" shape=none]
+	}
+	a0124d5d2997458585bdbe9783d78d55 [label="API Handler
+Python 3.12" height=2.3 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/compute/lambda-function.png" shape=none]
+	fdc04e1e52da40e1ba1688105ac9571d [label="Workers Leves
+30 concorrências" height=2.3 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/compute/lambda-function.png" shape=none]
+	subgraph "cluster_AWS Batch - Scrapers Pesados" {
+		graph [bgcolor="#E5F5FD" fontname="Sans-Serif" fontsize=12 label="AWS Batch - Scrapers Pesados" labeljust=l pencolor="#AEB6BE" rankdir=LR shape=box style=rounded]
+		"3a08e5953b35464ab7e910387a38f985" [label="Compute Environment
+SPOT c5/r5
+0-256 vCPUs" height=2.7 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/compute/batch.png" shape=none]
+	}
+	bc392efe6dd141d583bfdd17e1c09e69 [label="Aurora Serverless v2
+0.5 - 32 ACUs" height=2.3 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/database/aurora.png" shape=none]
+	"05d3c86901bd45e8bc6c21f66aad6c4b" [label="S3 Data Lake" height=1.9 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/storage/simple-storage-service-s3.png" shape=none]
+	"3fc8bde946da4b4195530aeed0e4ebaa" [label="S3 Batch Input" height=1.9 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/storage/simple-storage-service-s3.png" shape=none]
+	"0e625851bf0e40ec9391c13982f2ca09" [label="S3 Batch Output" height=1.9 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/storage/simple-storage-service-s3.png" shape=none]
+	"3e8701ff3fd34b38b86b262957f4ea5b" [label="Worker Queue" height=1.9 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/integration/simple-queue-service-sqs.png" shape=none]
+	"8162a29b6cc942fdb10730930943cdbc" [label=State height=1.9 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/database/dynamodb.png" shape=none]
+	"0350f77d8b8545a09fec1bef56ee96ff" [label="CloudWatch
+Dashboard" height=2.3 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/management/cloudwatch.png" shape=none]
+	"2e5629839f9f4fee8152cb8fb40a979f" [label="SSM Parameter
+Store" height=2.3 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/management/systems-manager.png" shape=none]
+	"949a322d246c4980909c40a84141f5e9" [label="IAM Roles" height=1.9 image="/home/elioneto/.local/lib/python3.12/site-packages/resources/aws/security/identity-and-access-management-iam.png" shape=none]
+	"2584fed9319749deb30d7337f80eefa0" -> f66ef926dca043fe93a686c87266511d [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	f66ef926dca043fe93a686c87266511d -> ccbe778746d347eeaeffd22c3e8ceeed [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	f66ef926dca043fe93a686c87266511d -> "39fcea49be914f9a8a83a468744622ba" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	ccbe778746d347eeaeffd22c3e8ceeed -> a95b1076c8fd4e11bc1cc3d3fe94108f [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"39fcea49be914f9a8a83a468744622ba" -> a95b1076c8fd4e11bc1cc3d3fe94108f [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	a95b1076c8fd4e11bc1cc3d3fe94108f -> a0124d5d2997458585bdbe9783d78d55 [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	a0124d5d2997458585bdbe9783d78d55 -> bc392efe6dd141d583bfdd17e1c09e69 [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	a0124d5d2997458585bdbe9783d78d55 -> "8162a29b6cc942fdb10730930943cdbc" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	fdc04e1e52da40e1ba1688105ac9571d -> "3e8701ff3fd34b38b86b262957f4ea5b" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	fdc04e1e52da40e1ba1688105ac9571d -> bc392efe6dd141d583bfdd17e1c09e69 [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	fdc04e1e52da40e1ba1688105ac9571d -> "05d3c86901bd45e8bc6c21f66aad6c4b" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	fdc04e1e52da40e1ba1688105ac9571d -> "8162a29b6cc942fdb10730930943cdbc" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"3a08e5953b35464ab7e910387a38f985" -> "3fc8bde946da4b4195530aeed0e4ebaa" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"3a08e5953b35464ab7e910387a38f985" -> "0e625851bf0e40ec9391c13982f2ca09" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	ccbe778746d347eeaeffd22c3e8ceeed -> "0350f77d8b8545a09fec1bef56ee96ff" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"39fcea49be914f9a8a83a468744622ba" -> "0350f77d8b8545a09fec1bef56ee96ff" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	fdc04e1e52da40e1ba1688105ac9571d -> "0350f77d8b8545a09fec1bef56ee96ff" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"3a08e5953b35464ab7e910387a38f985" -> "0350f77d8b8545a09fec1bef56ee96ff" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	ccbe778746d347eeaeffd22c3e8ceeed -> "2e5629839f9f4fee8152cb8fb40a979f" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"39fcea49be914f9a8a83a468744622ba" -> "2e5629839f9f4fee8152cb8fb40a979f" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	fdc04e1e52da40e1ba1688105ac9571d -> "2e5629839f9f4fee8152cb8fb40a979f" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"3a08e5953b35464ab7e910387a38f985" -> "2e5629839f9f4fee8152cb8fb40a979f" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	ccbe778746d347eeaeffd22c3e8ceeed -> "949a322d246c4980909c40a84141f5e9" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"39fcea49be914f9a8a83a468744622ba" -> "949a322d246c4980909c40a84141f5e9" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	fdc04e1e52da40e1ba1688105ac9571d -> "949a322d246c4980909c40a84141f5e9" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+	"3a08e5953b35464ab7e910387a38f985" -> "949a322d246c4980909c40a84141f5e9" [dir=forward fontcolor="#2D3436" fontname="Sans-Serif" fontsize=13]
+}

@@ -25,7 +25,16 @@ jobs:
           python-version: '3.12'
 
       - name: Install dependencies
-        run: pip install mkdocs mkdocs-material
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq graphviz
+          pip install mkdocs mkdocs-material diagrams
+
+      - name: Generate architecture diagrams
+        run: |
+          for f in scripts/diagrams/proposta_*.py; do
+            echo "Generating from $f..."
+            python3 "$f"
+          done
 
       - name: Build site
         run: mkdocs build

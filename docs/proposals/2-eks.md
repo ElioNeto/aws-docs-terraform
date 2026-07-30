@@ -4,6 +4,8 @@
 
 ## Arquitetura
 
+![Diagrama de Arquitetura - EKS Kubernetes](../assets/diagrams/2-eks.svg)
+
 ```mermaid
 graph TB
     subgraph "DNS"
