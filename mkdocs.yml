@@ -1,0 +1,164 @@
+site_name: Documentação AWS com Terraform
+site_description: Guia completo dos serviços AWS com exemplos práticos em Terraform
+site_author: Elio Neto
+site_url: https://elioneto.github.io/aws-docs-terraform
+repo_url: https://github.com/elioneto/aws-docs-terraform
+theme:
+  name: material
+  language: pt-BR
+  icon:
+    logo: fontawesome/solid/bars
+  features:
+    - navigation.instant
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - header.autohide
+  palette:
+    scheme: slate
+    primary: orange
+    accent: amber
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/elioneto
+
+extra_javascript:
+  - https://unpkg.com/mermaid@10/dist/mermaid.min.js
+
+markdown_extensions:
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed
+  - admonition
+  - pymdownx.details
+  - toc:
+      permalink: true
+
+nav:
+  - Início: index.md
+
+  - Computação:
+    - Visão Geral: compute/README.md
+    - Amazon EC2: compute/ec2.md
+    - AWS Lambda: compute/lambda.md
+    - Elastic Beanstalk: compute/elastic_beanstalk.md
+    - AWS Batch: compute/batch.md
+    - Amazon Lightsail: compute/lightsail.md
+
+  - Armazenamento:
+    - Visão Geral: storage/README.md
+    - Amazon S3: storage/s3.md
+    - Amazon EBS: storage/ebs.md
+    - Amazon EFS: storage/efs.md
+    - Amazon FSx: storage/fsx.md
+    - Storage Gateway: storage/storage_gateway.md
+    - Snow Family: storage/snow_family.md
+
+  - Banco de Dados:
+    - Visão Geral: database/README.md
+    - Amazon RDS: database/rds.md
+    - Amazon Aurora: database/aurora.md
+    - Amazon DynamoDB: database/dynamodb.md
+    - Amazon ElastiCache: database/elasticache.md
+    - Amazon Redshift: database/redshift.md
+
+  - Redes:
+    - Visão Geral: networking/README.md
+    - Amazon VPC: networking/vpc.md
+    - CloudFront: networking/cloudfront.md
+    - Route 53: networking/route53.md
+    - Elastic Load Balancing: networking/elb.md
+    - API Gateway: networking/api_gateway.md
+    - Direct Connect: networking/direct_connect.md
+    - AWS VPN: networking/vpn.md
+
+  - Segurança:
+    - Visão Geral: security/README.md
+    - AWS IAM: security/iam.md
+    - AWS KMS: security/kms.md
+    - Secrets Manager: security/secrets_manager.md
+    - AWS WAF: security/waf.md
+    - AWS Shield: security/shield.md
+    - Amazon Cognito: security/cognito.md
+    - Amazon GuardDuty: security/guardduty.md
+
+  - Analytics:
+    - Visão Geral: analytics/README.md
+    - Amazon Athena: analytics/athena.md
+    - Amazon EMR: analytics/emr.md
+    - AWS Glue: analytics/glue.md
+    - Amazon Kinesis: analytics/kinesis.md
+    - Amazon QuickSight: analytics/quicksight.md
+    - OpenSearch Service: analytics/opensearch.md
+
+  - DevOps:
+    - Visão Geral: devops/README.md
+    - CodeCommit: devops/codecommit.md
+    - CodeBuild: devops/codebuild.md
+    - CodeDeploy: devops/codedeploy.md
+    - CodePipeline: devops/codepipeline.md
+    - CloudFormation: devops/cloudformation.md
+
+  - Gerenciamento:
+    - Visão Geral: management/README.md
+    - CloudWatch: management/cloudwatch.md
+    - CloudTrail: management/cloudtrail.md
+    - AWS Config: management/config.md
+    - Systems Manager: management/systems_manager.md
+    - Auto Scaling: management/auto_scaling.md
+
+  - Integração:
+    - Visão Geral: integration/README.md
+    - Amazon SQS: integration/sqs.md
+    - Amazon SNS: integration/sns.md
+    - Step Functions: integration/step_functions.md
+    - EventBridge: integration/eventbridge.md
+    - AppSync: integration/appsync.md
+    - Amazon MQ: integration/mq.md
+
+  - Machine Learning & IA:
+    - Visão Geral: ml/README.md
+    - Amazon SageMaker: ml/sagemaker.md
+    - Amazon Rekognition: ml/rekognition.md
+    - Amazon Comprehend: ml/comprehend.md
+    - Amazon Polly: ml/polly.md
+    - Amazon Translate: ml/translate.md
+    - Amazon Lex: ml/lex.md
+    - Amazon Bedrock: ml/bedrock.md
+
+  - Serverless:
+    - Visão Geral: serverless/README.md
+    - Arquitetura Serverless: serverless/overview.md
+
+  - Migração:
+    - Visão Geral: migration/README.md
+    - AWS DMS: migration/dms.md
+    - Application Migration Service: migration/sms_mgn.md
+    - AWS DataSync: migration/datasync.md
+
+  - Contêineres:
+    - Visão Geral: containers/README.md
+    - Amazon ECR: containers/ecr.md
+    - Amazon ECS: containers/ecs.md
+    - Amazon EKS: containers/eks.md
+    - App Runner: containers/app_runner.md
+
+  - Mídia:
+    - Visão Geral: media/README.md
+    - MediaConvert: media/media_convert.md
+    - MediaLive: media/media_live.md
+
+  - Propostas de Arquitetura:
+    - Visão Geral: proposals/index.md
+    - "Proposta 1: ECS Fargate": proposals/1-fargate.md
+    - "Proposta 2: EKS Kubernetes": proposals/2-eks.md
+    - "Proposta 3: Serverless Lambda": proposals/3-serverless.md
+    - "Proposta 4: EC2 + ASG": proposals/4-ec2.md
+    - "Proposta 5: Híbrido": proposals/5-hybrid.md
