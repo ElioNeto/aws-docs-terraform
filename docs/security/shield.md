@@ -1,64 +1,99 @@
 # AWS Shield
 
 ## O que é?
-Serviço gerenciado de **proteção contra DDoS** (Distributed Denial of Service).
+
+Shield protege sua aplicação contra ataques DDoS (Distributed Denial of Service). Dois níveis: Standard (grátis, incluso em toda conta AWS) e Advanced ($3.000/mês).
 
 ## Shield Standard (Grátis)
 
-Proteção automática para todos os clientes AWS contra ataques de L3 (Network) e L4 (Transport):
-- SYN Flood
-- UDP Flood
-- Reflection attacks
-- Amazon Route 53 e CloudFront sempre protegidos
+Proteção automática para todos os clientes AWS contra ataques de camadas 3 (Network) e 4 (Transport):
+
+| Ataque | Proteção |
+|---|---|
+| SYN Flood | Automática |
+| UDP Flood | Automática |
+| Reflection/Amplification | Automática |
+| ICMP Flood | Automática |
+| Ataques > 3 Gbps | Detecta e mitiga |
+
+**Cobertura:** CloudFront e Route 53 têm proteção total (são serviços globais da AWS). ALB, NLB e EC2 têm proteção parcial.
 
 ## Shield Advanced ($3.000/mês)
 
-Proteção adicional:
-- **Mitigação de ataques L7** (aplicação)
-- **Cost protection**: créditos por custos extras durante ataques
-- **DDoS Response Team (DRT)** 24/7
-- **Health-based detection**: detecta ataques com base no health check do app
-- **Detailed metrics**: relatórios de mitigação
+Proteção adicional para ataques maiores e mais sofisticados:
+
+| Recurso | Descrição |
+|---|---|
+| **Mitigação L7** | Proteção contra ataques à aplicação (HTTP flood) |
+| **Cost Protection** | Se um ataque aumentar seus custos (auto scaling, NAT), a AWS dá crédito |
+| **DRT (DDoS Response Team)** | Time 24/7 de resposta a DDoS da AWS |
+| **Health-based detection** | Detecta ataque monitorando health checks |
+| **Métricas detalhadas** | Relatórios de mitigação por minuto |
+| **Suporte Proactive** | Engenheiros da AWS entram em contato durante ataque |
+
+### Quem precisa de Shield Advanced?
+
+| Aplicação | Risco DDoS | Precisa de Advanced? |
+|---|---|---|
+| Site institucional (1k visitas/dia) | Baixo | Não |
+| E-commerce (50k pedidos/dia) | Médio-Alto | Sim |
+| Aplicação financeira | Alto | Sim |
+| Jogo online | Muito alto | Sim |
+| Landing page pessoal | Muito baixo | Não |
+
+$3.000/mês vale para qualquer aplicação que perca > $36.000/ano se ficar offline por um ataque DDoS.
 
 ## Configuração
 
+### Proteger recursos
+
 ```hcl
-# Proteger ALB
 resource "aws_shield_protection" "alb" {
   name         = "alb-protecao"
   resource_arn = aws_lb.app.arn
 }
 
-# Proteger CloudFront
 resource "aws_shield_protection" "cloudfront" {
   name         = "cloudfront-protecao"
   resource_arn = aws_cloudfront_distribution.cdn.arn
 }
 
-# Proteger Route 53
 resource "aws_shield_protection" "route53" {
   name         = "route53-protecao"
-  resource_arn = "arn:aws:route53:::hostedzone/${aws_route53_zone.main.id}"
-}
-
-# Health check para detecção (Shield Advanced)
-resource "aws_shield_protection_health_check_association" "app" {
-  shield_protection_id = aws_shield_protection.alb.id
-  health_check_arn     = aws_route53_health_check.api.arn
+  resource_arn = "arn:aws:route53:::hostedzone/${aws_route53_zone.main.zone_id}"
 }
 ```
 
-## Métricas de Ataque
+### Health check para detecção (Shield Advanced)
 
 ```hcl
-# CloudWatch metrics do Shield Advanced
-resource "aws_cloudwatch_metric_alarm" "ddos_detected" {
-  alarm_name          = "ddos-alb"
+resource "aws_route53_health_check" "app" {
+  fqdn              = "app.minhaempresa.com"
+  port              = 443
+  type              = "HTTPS"
+  resource_path     = "/health"
+  failure_threshold = 3
+  request_interval  = 30
+
+  tags = { Name = "HC-App" }
+}
+
+resource "aws_shield_protection_health_check_association" "app" {
+  shield_protection_id = aws_shield_protection.alb.id
+  health_check_arn     = aws_route53_health_check.app.arn
+}
+```
+
+### CloudWatch metrics do Shield Advanced
+
+```hcl
+resource "aws_cloudwatch_metric_alarm" "ddos_alb" {
+  alarm_name          = "ddos-detectado-alb"
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = 1
   metric_name         = "DDoSDetected"
   namespace           = "AWS/DDoSProtection"
-  period              = 300
+  period              = 60
   statistic           = "Sum"
   threshold           = 0
 
@@ -66,24 +101,72 @@ resource "aws_cloudwatch_metric_alarm" "ddos_detected" {
     ResourceArn = aws_lb.app.arn
   }
 
-  alarm_actions = [aws_sns_topic.alerts.arn]
+  alarm_actions = [aws_sns_topic.security.arn]
 }
 ```
 
-## Em quais recursos ativar
+## WAF + Shield Combinados
 
-| Recurso | Standard | Advanced |
+| Camada | Ferramenta | Proteção |
 |---|---|---|
-| **CloudFront** | Grátis | Sim |
-| **Route 53** | Grátis | Sim |
-| **ALB / NLB / GLB** | Limitado | Sim |
-| **EC2** | Não | Sim |
-| **Elastic IP** | Não | Sim |
+| L3 (Network) | Shield Standard | SYN flood, UDP flood |
+| L4 (Transport) | Shield Advanced | Ataques volumétricos |
+| L7 (Application) | WAF | SQL injection, XSS, rate limiting |
+
+Recomendação: **WAF + Shield Advanced** para proteção completa.
+
+## Shell Script de Resposta a Ataque
+
+```bash
+#!/bin/bash
+# detecta ataque e aciona mitigação
+
+ALARM_NAME="ddos-detectado-alb"
+ALB_ARN="arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/meu-alb/xxx"
+WAF_ARN="arn:aws:wafv2:us-east-1:123456789012:regional/webacl/rate-limit/xxx"
+
+# 1. Verificar alarme
+aws cloudwatch describe-alarm-history \
+  --alarm-name "$ALARM_NAME" \
+  --start-time "$(date -d '-5 minutes' --utc +%Y-%m-%dT%H:%M:%SZ)" \
+  --query 'AlarmHistory[?HistorySummary==`Threshold exceeded`] | length(@)'
+
+# 2. Se detectado, ativar rate limit mais restritivo
+aws wafv2 update-web-acl \
+  --name rate-limit \
+  --scope REGIONAL \
+  --id $(echo $WAF_ARN | cut -d/ -f2) \
+  --default-action Allow={} \
+  --rules '[
+    {
+      "Name": "EmergencyRateLimit",
+      "Priority": 1,
+      "Action": { "Block": {} },
+      "Statement": {
+        "RateBasedStatement": {
+          "Limit": 500,
+          "AggregateKeyType": "IP"
+        }
+      }
+    }
+  ]'
+```
+
+## Preços
+
+| Nível | Custo |
+|---|---|
+| Standard | Grátis |
+| Advanced | $3.000/mês (por conta consolidada) |
+| Data transfer (Advanced) | Grátis (não paga pelo tráfego mitigado) |
+| DRT | Incluso |
 
 ## Boas Práticas
 
-- **Shield Advanced** essencial para aplicações críticas (e-commerce, bancos)
-- **Health checks** do Route 53 + Shield para detecção de ataque
-- **WAF + Shield** combinados para proteção completa (L3-L7)
-- **Auto Scaling** para absorver picos durante ataque
-- **CloudFront** na frente do ALB para filtragem de tráfego antes do origin
+1. **Shield Advanced** para qualquer aplicação crítica (e-commerce, banco)
+2. **CloudFront** na frente do ALB (filtra tráfego antes do origin, Shield mitiga na borda)
+3. **Health checks** do Route 53 + Shield (detecção precoce)
+4. **WAF + Shield** combinados (proteção L3-L7)
+5. **Auto Scaling** para absorver picos (ajuda a mitigar ataques volumétricos)
+6. **Teste** o plano de resposta a DDoS periodicamente
+7. **Cost Protection** revisado (se o ataque escalar custos, solicite crédito)
