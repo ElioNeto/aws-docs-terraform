@@ -18,7 +18,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 with Diagram(
     "Proposta 2: EKS Kubernetes",
     filename=str(OUT / "2-eks"),
-    show=False, outformat='svg',
+    show=False, outformat='png',
     direction="TB",
     graph_attr={"pad": "0.2"},
 ):
@@ -60,4 +60,4 @@ with Diagram(
     workers_ns >> iam
     workers_ns >> ssm
 
-print("✓ Diagrama 2-eks.svg gerado")
+print("✓ Diagrama 2-eks.png gerado")

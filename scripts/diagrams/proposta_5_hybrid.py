@@ -17,7 +17,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 with Diagram(
     "Proposta 5: Híbrido (ECS + Lambda + Batch)",
     filename=str(OUT / "5-hybrid"),
-    show=False, outformat='svg',
+    show=False, outformat='png',
     direction="TB",
     graph_attr={"pad": "0.2"},
 ):
@@ -64,4 +64,4 @@ with Diagram(
     [admin, public, workers, batch] >> ssm
     [admin, public, workers, batch] >> iam
 
-print("✓ Diagrama 5-hybrid.svg gerado")
+print("✓ Diagrama 5-hybrid.png gerado")

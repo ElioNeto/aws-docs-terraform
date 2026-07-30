@@ -2,7 +2,7 @@
 Gera diagramas de arquitetura AWS usando a biblioteca 'diagrams'.
 Requer: pip install diagrams
 Executar: python3 scripts/diagrams/proposta_1_fargate.py
-Saída: docs/assets/diagrams/1-fargate.svg
+Saída: docs/assets/diagrams/1-fargate.png
 """
 from pathlib import Path
 from diagrams import Diagram, Cluster
@@ -20,7 +20,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 with Diagram(
     "Proposta 1: ECS Fargate",
     filename=str(OUT / "1-fargate"),
-    show=False, outformat='svg',
+    show=False, outformat='png',
     direction="TB",
     graph_attr={"pad": "0.2"},
 ):
@@ -64,4 +64,4 @@ with Diagram(
     workers >> ssm
     workers >> iam
 
-print(f"✓ 1-fargate.svg gerado em {OUT}")
+print(f"✓ 1-fargate.png gerado em {OUT}")

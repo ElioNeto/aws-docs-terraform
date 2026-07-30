@@ -4,7 +4,7 @@
 
 ## Arquitetura
 
-![Diagrama de Arquitetura - Serverless Lambda](../assets/diagrams/3-serverless.svg)
+![Diagrama de Arquitetura - Serverless Lambda](../assets/diagrams/3-serverless.png)
 ```mermaid
 graph TB
     subgraph "DNS & CDN"

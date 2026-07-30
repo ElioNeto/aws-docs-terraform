@@ -17,7 +17,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 with Diagram(
     "Proposta 3: Serverless Lambda + API Gateway",
     filename=str(OUT / "3-serverless"),
-    show=False, outformat='svg',
+    show=False, outformat='png',
     direction="TB",
     graph_attr={"pad": "0.2"},
 ):
@@ -74,4 +74,4 @@ with Diagram(
     [workers, scrapers, api, scheduler] >> ssm
     [workers, scrapers, api, scheduler] >> iam
 
-print("✓ Diagrama 3-serverless.svg gerado")
+print("✓ Diagrama 3-serverless.png gerado")

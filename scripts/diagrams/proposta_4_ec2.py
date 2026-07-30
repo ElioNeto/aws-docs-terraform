@@ -16,7 +16,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 with Diagram(
     "Proposta 4: EC2 + ASG Tradicional",
     filename=str(OUT / "4-ec2"),
-    show=False, outformat='svg',
+    show=False, outformat='png',
     direction="TB",
     graph_attr={"pad": "0.2"},
 ):
@@ -53,4 +53,4 @@ with Diagram(
     grafana >> cw
     alb >> s3_logs
 
-print("✓ Diagrama 4-ec2.svg gerado")
+print("✓ Diagrama 4-ec2.png gerado")

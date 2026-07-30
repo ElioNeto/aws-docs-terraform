@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="100" viewBox="0 0 800 100">
-  <rect width="800" height="100" fill="#1e1e2e" rx="8"/>
-  <text x="400" y="55" text-anchor="middle" fill="#fab387" font-family="monospace" font-size="16">
-    Diagrama gerado automaticamente durante o build no GitHub Actions
-  </text>
-  <text x="400" y="75" text-anchor="middle" fill="#6c7086" font-family="monospace" font-size="12">
-    Rode localmente: python3 scripts/diagrams/&lt;script&gt;.py (requer graphviz)
-  </text>
-</svg>
