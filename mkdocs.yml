@@ -39,6 +39,8 @@ markdown_extensions:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.snippets:
+      base_path: ["docs", "."]
   - pymdownx.tabbed
   - admonition
   - pymdownx.details
@@ -117,6 +119,7 @@ nav:
     - AWS Config: management/config.md
     - Systems Manager: management/systems_manager.md
     - Auto Scaling: management/auto_scaling.md
+    - Descoberta de Recursos: management/resource-discovery.md
 
   - Integração:
     - Visão Geral: integration/README.md
@@ -166,3 +169,9 @@ nav:
     - "Proposta 3: Serverless Lambda": proposals/3-serverless.md
     - "Proposta 4: EC2 + ASG": proposals/4-ec2.md
     - "Proposta 5: Híbrido": proposals/5-hybrid.md
+    - Código Terraform:
+      - "Proposta 1: Fargate": proposals/code/1-fargate.md
+      - "Proposta 2: EKS": proposals/code/2-eks.md
+      - "Proposta 3: Serverless": proposals/code/3-serverless.md
+      - "Proposta 4: EC2": proposals/code/4-ec2.md
+      - "Proposta 5: Híbrido": proposals/code/5-hybrid.md
