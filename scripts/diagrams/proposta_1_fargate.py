@@ -22,7 +22,7 @@ with Diagram(
     filename=str(OUT / "1-fargate"),
     show=False, outformat='svg',
     direction="TB",
-    graph_attr={"pad": "0.5", "dpi": "150"},
+    graph_attr={"pad": "0.3", "dpi": "72", "size": "10,8"},
 ):
     dns = Route53("Route 53")
     alb = ALB("ALB HTTPS")

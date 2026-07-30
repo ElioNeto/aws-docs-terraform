@@ -4,8 +4,11 @@
 
 ## Arquitetura
 
+<div class="diagram-container">
+
 ![Diagrama de Arquitetura - Híbrido](../assets/diagrams/5-hybrid.svg)
 
+</div>
 ```mermaid
 graph TB
     subgraph "DNS & CDN"

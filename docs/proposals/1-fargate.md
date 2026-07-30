@@ -4,8 +4,11 @@
 
 ## Arquitetura
 
+<div class="diagram-container">
+
 ![Diagrama de Arquitetura - ECS Fargate](../assets/diagrams/1-fargate.svg)
 
+</div>
 ```mermaid
 graph TB
     subgraph "DNS & CDN"

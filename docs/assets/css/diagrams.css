@@ -1,0 +1,11 @@
+.diagram-container img {
+  width: 100%;
+  height: auto;
+}
+@media (min-width: 768px) {
+  .diagram-container img {
+    max-width: 900px;
+    display: block;
+    margin: 0 auto;
+  }
+}

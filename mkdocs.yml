@@ -26,6 +26,9 @@ extra:
     - icon: fontawesome/brands/github
       link: https://github.com/elioneto
 
+extra_css:
+  - assets/css/diagrams.css
+
 extra_javascript:
   - https://unpkg.com/mermaid@10/dist/mermaid.min.js
 
