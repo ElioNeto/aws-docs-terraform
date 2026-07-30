@@ -1,7 +1,10 @@
-article img {
+article img,
+article img[src*=".svg"] {
   max-width: 100%;
   height: auto;
+  width: auto;
 }
+
 @media (min-width: 768px) {
   article img {
     max-width: 900px;
@@ -9,8 +12,9 @@ article img {
     margin: 2rem auto;
   }
 }
+
 .md-content__inner img {
   border: 1px solid #313244;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }

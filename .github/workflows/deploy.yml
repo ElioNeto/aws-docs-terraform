@@ -36,6 +36,9 @@ jobs:
             python3 "$f"
           done
 
+      - name: Optimize SVGs
+        run: python3 scripts/diagrams/optimize_svg.py
+
       - name: Build site
         run: mkdocs build
 
