@@ -120,6 +120,11 @@ nav:
     - Systems Manager: management/systems_manager.md
     - Auto Scaling: management/auto_scaling.md
     - Descoberta de Recursos: management/resource-discovery.md
+    - Estimativa de Custos: management/cost-estimation.md
+    - Hardening de Segurança: management/hardening.md
+    - Disaster Recovery: management/disaster-recovery.md
+    - Ambientes: management/environments.md
+    - Troubleshooting: management/troubleshooting.md
 
   - Integração:
     - Visão Geral: integration/README.md
@@ -143,6 +148,9 @@ nav:
   - Serverless:
     - Visão Geral: serverless/README.md
     - Arquitetura Serverless: serverless/overview.md
+
+  - Referências:
+    - Glossário AWS: reference/glossary.md
 
   - Migração:
     - Visão Geral: migration/README.md

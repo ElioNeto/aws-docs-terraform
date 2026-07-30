@@ -1,0 +1,59 @@
+name: Terraform Checks
+
+on:
+  push:
+    branches: [main]
+    paths: ["proposals/**/*.tf"]
+  pull_request:
+    branches: [main]
+    paths: ["proposals/**/*.tf"]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.7.5
+
+      - name: Terraform fmt
+        run: |
+          for d in proposals/*/; do
+            echo "=== $d ==="
+            terraform -chdir="$d" fmt -check -recursive
+          done
+
+      - name: Terraform init
+        run: |
+          for d in proposals/*/; do
+            echo "=== $d ==="
+            terraform -chdir="$d" init -backend=false
+          done
+
+      - name: Terraform validate
+        run: |
+          for d in proposals/*/; do
+            echo "=== $d ==="
+            terraform -chdir="$d" validate
+          done
+
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: latest
+
+      - name: tflint
+        run: |
+          for d in proposals/*/; do
+            echo "=== $d ==="
+            tflint --chdir="$d" --init
+            tflint --chdir="$d" --format compact
+          done
