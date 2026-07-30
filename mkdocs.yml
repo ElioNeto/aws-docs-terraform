@@ -1,8 +1,9 @@
 site_name: Documentação AWS com Terraform
 site_description: Guia completo dos serviços AWS com exemplos práticos em Terraform
 site_author: Elio Neto
-site_url: https://elioneto.github.io/aws-docs-terraform
-repo_url: https://github.com/elioneto/aws-docs-terraform
+site_url: https://ElioNeto.github.io/aws-docs-terraform
+repo_url: https://github.com/ElioNeto/aws-docs-terraform
+edit_uri: edit/main/docs/
 theme:
   name: material
   language: pt-BR
