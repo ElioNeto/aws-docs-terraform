@@ -61,3 +61,22 @@ resource "aws_sns_topic_subscription" "sqs" {
   endpoint  = aws_sqs_queue.alerts.arn
 }
 ```
+
+## Best Practices
+
+- **Princípio do Menor Privilégio:** Use políticas de acesso baseadas em IAM para restringir quem pode publicar e assinar tópicos.
+- **Filtragem de Mensagens:** Utilize *Subscription Filter Policies* para enviar apenas as mensagens relevantes para cada assinante, reduzindo custos e processamento desnecessário.
+- **DLQ em Produção:** Sempre configure uma *Dead Letter Queue* (SQS) para capturar mensagens que não puderam ser entregues após as tentativas de retry.
+- **Monitoramento:** Use métricas do CloudWatch (`NumberOfMessagesPublished`, `NumberOfNotificationsFailed`) para criar alarmes de saúde.
+
+## Troubleshooting
+
+- **Mensagens não entregues:**
+  - Verifique se a política de acesso (Access Policy) do tópico permite que o serviço emissor publique.
+  - Verifique os logs de entrega (Delivery Status Logs) para identificar erros de endpoint.
+- **Timeout em assinantes HTTP/Lambda:**
+  - Verifique se o endpoint está respondendo dentro do tempo limite.
+  - Aumente o *Delivery Retry Policy* se necessário.
+- **Erros de permissão:**
+  - Se estiver usando SQS como assinante, certifique-se de que a *Access Policy* da fila SQS permite que o SNS escreva nela.
+

@@ -91,3 +91,20 @@ resource "aws_sfn_state_machine" "pedidos" {
   }
 }
 ```
+
+## Best Practices
+
+- **Idempotência:** Garanta que todas as tarefas (Lambda, Fargate, etc.) chamadas pela Step Function sejam idempotentes, para lidar com reexecuções.
+- **Error Handling Robust:** Utilize `Retry` e `Catch` em todas as tarefas críticas para evitar falhas silenciosas do workflow.
+- **Step Functions Express:** Para fluxos de alta frequência (milhares por segundo) com curta duração, use o tipo *Express* para reduzir custos significativamente.
+- **Observabilidade:** Habilite o X-Ray para rastrear a execução através de diferentes serviços AWS.
+
+## Troubleshooting
+
+- **Estado travado:**
+  - Verifique o histórico de execução (Execution History) para identificar qual tarefa falhou e por que o retry não resolveu.
+- **Erros de permissão (IAM):**
+  - Certifique-se de que a Role da Step Function tem permissão para invocar todos os recursos especificados na `definition`.
+- **Payload excedido:**
+  - Step Functions têm limite de payload (256 KB). Para grandes volumes de dados, passe apenas referências (ex: chave do S3) pelo workflow.
+

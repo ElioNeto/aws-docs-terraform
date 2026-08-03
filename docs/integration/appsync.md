@@ -68,3 +68,22 @@ resource "aws_appsync_datasource" "dynamodb" {
   }
 }
 ```
+
+## Best Practices
+
+- **Caching:** Use o recurso de *Query Caching* do AppSync para reduzir chamadas ao banco de dados e melhorar a latência para consultas repetitivas.
+- **Resolver VTL vs. JS:** Utilize *JavaScript resolvers* (AppSync JS) em vez de VTL para maior facilidade de manutenção e melhor suporte a lógica complexa.
+- **Granularidade de Permissões:** Utilize `@aws_auth` e políticas de autorização baseadas em campos para garantir que usuários apenas acessem dados que possuem permissão.
+- **Monitoring:** Configure logs de erro detalhados no CloudWatch para diagnosticar falhas nas resoluções.
+
+## Troubleshooting
+
+- **Latência elevada:**
+  - Verifique se o datasource (DynamoDB/Lambda) está otimizado.
+  - Habilite o Caching no AppSync.
+- **Erros de Autorização:**
+  - Revise a configuração de *Authorization Providers* na API e a política do recurso de destino.
+- **Subscriptions falhando:**
+  - Verifique se os clients têm permissão para subscrever (`AppSync:Subscribe`).
+  - Certifique-se de que os headers de autenticação estão sendo passados corretamente via WebSocket.
+

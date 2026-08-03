@@ -17,6 +17,15 @@ Serviço de consultas **SQL serverless** diretamente no S3. Paga-se por consulta
 - Auditoria de logs do CloudTrail
 - Análise de dados de IoT
 
+## Best Practices
+- Use formatos colunares (Parquet, ORC) para reduzir o custo e aumentar a performance.
+- Particione os dados no S3 para minimizar o volume de dados escaneados.
+- Utilize o AWS Glue Data Catalog para centralizar os metadados.
+
+## Troubleshooting
+- **Query Slower que o esperado:** Verifique se os dados estão particionados e no formato correto. Use a função `EXPLAIN` para analisar o plano de execução.
+- **Permissões Negadas:** Verifique se a IAM role possui acesso tanto ao bucket S3 de dados quanto ao bucket de resultados.
+
 ## Exemplo Terraform
 
 ```hcl
